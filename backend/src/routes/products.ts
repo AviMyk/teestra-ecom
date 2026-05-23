@@ -1,0 +1,16 @@
+import express from 'express';
+import { getProducts, getProduct, createProduct, updateProduct, deleteProduct } from '../controllers/products';
+import { authMiddleware } from '../middleware/auth';
+
+const router = express.Router();
+
+// Public routes
+router.get('/', getProducts);
+router.get('/:id', getProduct);
+
+// Protected routes (admin only)
+router.post('/', authMiddleware, createProduct);
+router.put('/:id', authMiddleware, updateProduct);
+router.delete('/:id', authMiddleware, deleteProduct);
+
+export default router;

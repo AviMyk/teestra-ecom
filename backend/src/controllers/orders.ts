@@ -4,7 +4,7 @@ import { prisma } from '../index';
 
 export const createOrder = async (req: AuthRequest, res: Response) => {
   try {
-    const { items, shippingAddressId, billingAddress, paymentMethodId } = req.body;
+    const { items, shippingAddressId, billingAddress, paymentMethodId, email } = req.body;
 
     if (!items || items.length === 0) {
       return res.status(400).json({ error: { message: 'Order items required' } });
@@ -41,27 +41,27 @@ export const createOrder = async (req: AuthRequest, res: Response) => {
     const order = await prisma.order.create({
       data: {
         userId: req.userId!,
-        shippingAddressId,
+        shippingAddressId: shippingAddressId || '',
         billingAddress: JSON.stringify(billingAddress),
         paymentMethod: paymentMethodId,
         subtotal,
         tax,
         shipping,
         total,
+        status: 'pending',
         items: {
           create: orderItems,
         },
       },
       include: {
         items: { include: { product: true } },
-        shippingAddress: true,
       },
     });
 
     res.status(201).json({ data: order });
   } catch (error) {
     console.error('Create order error:', error);
-    res.status(500).json({ error: { message: 'Internal server error' } });
+    res.status(500).json({ error: { message: 'Failed to create order' } });
   }
 };
 
@@ -71,7 +71,6 @@ export const getOrders = async (req: AuthRequest, res: Response) => {
       where: { userId: req.userId },
       include: {
         items: { include: { product: true } },
-        shippingAddress: true,
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -79,7 +78,7 @@ export const getOrders = async (req: AuthRequest, res: Response) => {
     res.json({ data: orders });
   } catch (error) {
     console.error('Get orders error:', error);
-    res.status(500).json({ error: { message: 'Internal server error' } });
+    res.status(500).json({ error: { message: 'Failed to fetch orders' } });
   }
 };
 
@@ -91,7 +90,6 @@ export const getOrder = async (req: AuthRequest, res: Response) => {
       where: { id },
       include: {
         items: { include: { product: true } },
-        shippingAddress: true,
       },
     });
 
@@ -106,6 +104,24 @@ export const getOrder = async (req: AuthRequest, res: Response) => {
     res.json({ data: order });
   } catch (error) {
     console.error('Get order error:', error);
-    res.status(500).json({ error: { message: 'Internal server error' } });
+    res.status(500).json({ error: { message: 'Failed to fetch order' } });
+  }
+};
+
+export const updateOrderStatus = async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { status } = req.body;
+
+    const order = await prisma.order.update({
+      where: { id },
+      data: { status },
+      include: { items: { include: { product: true } } },
+    });
+
+    res.json({ data: order });
+  } catch (error) {
+    console.error('Update order error:', error);
+    res.status(500).json({ error: { message: 'Failed to update order' } });
   }
 };

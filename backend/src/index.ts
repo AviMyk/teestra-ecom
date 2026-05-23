@@ -5,6 +5,11 @@ import morgan from 'morgan';
 import dotenv from 'dotenv';
 import { PrismaClient } from '@prisma/client';
 
+import authRoutes from './routes/auth';
+import productRoutes from './routes/products';
+import orderRoutes from './routes/orders';
+import checkoutRoutes from './routes/checkout';
+
 dotenv.config();
 
 export const prisma = new PrismaClient();
@@ -26,6 +31,12 @@ app.use(express.urlencoded({ extended: true }));
 app.get('/api/health', (req: Request, res: Response) => {
   res.json({ status: 'Server is running' });
 });
+
+// Routes
+app.use('/api/auth', authRoutes);
+app.use('/api/products', productRoutes);
+app.use('/api/orders', orderRoutes);
+app.use('/api/checkout', checkoutRoutes);
 
 // Error Handling Middleware
 app.use((err: any, req: Request, res: Response, next: any) => {
